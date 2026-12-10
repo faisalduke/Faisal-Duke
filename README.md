@@ -1,4 +1,6 @@
-# Faisal Duke F&B Consulting: Website
+# Deuk Gastronomy FnB Solutions: Website
+
+*Food Redefine*
 
 A simple, fast, free website made from three files. No website builder, no monthly fee.
 
@@ -14,15 +16,15 @@ Open any of them: the comments marked **LESSON 1–6** walk you through how each
 
 ## Step 1: Edit your content
 
-Look for `✏️ EDIT ME` in `index.html`. At minimum, change:
+Your business name, logo, email and phone (+60 10-805 5081, also used for the WhatsApp button)
+are already in. Still to do: look for `✏️ EDIT ME` in `index.html` and write **your real story**
+in the About section.
 
-1. **Your story** in the About section
-2. **Your email** (`hello@yourbusiness.com`)
-3. **Your WhatsApp number** in `https://wa.me/00000000000`: country code + number, digits only (e.g. `60123456789`)
-4. **Business name**, if it's different (search for `Faisal Duke`)
+**Logo files** live in `images/`: `logo-full.png` (with DEUK wordmark), `logo-mark.png`
+(the "D" icon) and `favicon.png` (browser-tab icon). To swap one, replace the file with the same name.
 
 **Change colours:** at the top of `styles.css`, edit the values under `:root`
-(e.g. `--accent: #c8752f;`). Find colour codes at <https://coolors.co>.
+(e.g. `--red: #f00000;`). Find colour codes at <https://coolors.co>.
 
 **Add your photo:** put `photo.jpg` in this folder and follow the note in the About section.
 
@@ -34,13 +36,13 @@ Look for `✏️ EDIT ME` in `index.html`. At minimum, change:
 
 ## Step 2: Put it online for free (GitHub Pages)
 
-Your files are already in a GitHub repository (`faisalduke/faisal-duke`).
+Your files are already in a GitHub repository (`faisalduke/Faisal-Duke`).
 
 1. Merge this branch into your main branch (or ask Claude to open a pull request).
 2. On GitHub, open the repository → **Settings** → **Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/ (root)**, then **Save**.
 4. Wait 1–2 minutes. Your site will be live at
-   **`https://faisalduke.github.io/faisal-duke/`**
+   **`https://faisalduke.github.io/Faisal-Duke/`**
 
 Every time you change a file and push it to `main`, the site updates automatically.
 
@@ -64,7 +66,7 @@ Static websites can't send email on their own, so we use **Formspree** (free for
 
 ## Step 4 (optional): Your own domain name
 
-A domain like `faisalduke.com` costs about USD 10–15 a year (Namecheap, Cloudflare, Porkbun).
+A domain like `deukgastronomy.com` costs about USD 10–15 a year (Namecheap, Cloudflare, Porkbun).
 This is the only part that isn't free.
 
 1. Buy the domain.
