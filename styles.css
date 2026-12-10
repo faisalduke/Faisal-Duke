@@ -175,18 +175,6 @@ a  { color: var(--ink); }
 .ticks li { padding-left: 1.8em; position: relative; margin-bottom: .5em; }
 .ticks li::before { content: "✓"; position: absolute; left: 0; color: var(--red); font-weight: 700; }
 
-/* ---------- Awards ---------- */
-.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.2rem; margin-top: 2rem; }
-.award { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; background: var(--panel); }
-.award p { color: var(--muted); margin: 0; font-size: .93rem; }
-.medal {
-  display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-  padding: .3em .8em; border-radius: 999px; margin-bottom: .9rem; color: #111;
-}
-.gold   { background: #e8c25a; }
-.silver { background: #c9cdd2; }
-.bronze { background: #c98b55; }
-
 /* ---------- Contact ---------- */
 .contact > * { min-width: 0; }
 .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem; align-items: start; }
