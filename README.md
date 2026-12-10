@@ -16,17 +16,20 @@ Open any of them: the comments marked **LESSON 1–6** walk you through how each
 
 ## Step 1: Edit your content
 
-Your business name, logo, email and phone (+60 10-805 5081, also used for the WhatsApp button)
-are already in. Still to do: look for `✏️ EDIT ME` in `index.html` and write **your real story**
-in the About section.
+Your business name, logo, contacts, services, projects, awards, bio and photos are already in
+(taken from your CV and the DEUK company profile).
+
+**Photos** live in `images/photos/`. To swap a photo, replace the file with one of the same name,
+or add a new file and point an `<img src="images/photos/your-file.jpg" alt="what it shows">` at it.
+Keep photos under ~1400px wide so the site stays fast (most phones can resize when sharing).
+
+**Add a project:** copy one `<article class="project"> … </article>` block in the "Our work" section.
 
 **Logo files** live in `images/`: `logo-full.png` (with DEUK wordmark), `logo-mark.png`
 (the "D" icon) and `favicon.png` (browser-tab icon). To swap one, replace the file with the same name.
 
 **Change colours:** at the top of `styles.css`, edit the values under `:root`
 (e.g. `--red: #f00000;`). Find colour codes at <https://coolors.co>.
-
-**Add your photo:** put `photo.jpg` in this folder and follow the note in the About section.
 
 **Add a service:** copy one `<article class="card"> … </article>` block and change the text.
 
