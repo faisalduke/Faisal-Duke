@@ -328,9 +328,9 @@
           </ul>
         </div>
 
-        <!-- LESSON 4: A form. Sending it uses Formspree (free).
-             Replace YOUR_FORM_ID with the ID from formspree.io (see README). -->
-        <form class="contact-form" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+        <!-- LESSON 4: A form. When submitted, script.js turns the answers into a
+             WhatsApp message to your number, so no email service or sign-up is needed. -->
+        <form class="contact-form">
           <label>Your name
             <input type="text" name="name" required>
           </label>
@@ -355,7 +355,7 @@
           <label>Tell us more
             <textarea name="message" rows="4" required></textarea>
           </label>
-          <button type="submit" class="btn">Send enquiry</button>
+          <button type="submit" class="btn">Send via WhatsApp</button>
           <p class="form-status" role="status"></p>
         </form>
       </div>

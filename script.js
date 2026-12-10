@@ -20,32 +20,30 @@ links.querySelectorAll('a').forEach(link =>
 // 2) Put the current year in the footer automatically
 document.getElementById('year').textContent = new Date().getFullYear();
 
-// 3) Send the contact form without leaving the page
+// 3) Contact form -> WhatsApp message
+// Collects the answers, writes them into a message, and opens WhatsApp
+// (app on phones, WhatsApp Web on computers) ready to send to your number.
+const WHATSAPP_NUMBER = '60108055081'; // country code + number, digits only
+
 const form = document.querySelector('.contact-form');
 const status = document.querySelector('.form-status');
 
-form.addEventListener('submit', async (event) => {
+form.addEventListener('submit', (event) => {
   event.preventDefault(); // stop the normal page reload
 
-  if (form.action.includes('YOUR_FORM_ID')) {
-    status.textContent = 'Form not connected yet. See README step 3 (Formspree).';
-    return;
-  }
+  const data = new FormData(form);
+  const lines = [
+    'Hi Deuk Gastronomy, I have an enquiry.',
+    '',
+    'Name: ' + data.get('name'),
+    'Phone: ' + data.get('phone'),
+    data.get('email') ? 'Email: ' + data.get('email') : null,
+    'Need: ' + data.get('service'),
+    '',
+    data.get('message'),
+  ].filter(line => line !== null);
 
-  status.textContent = 'Sending…';
-  try {
-    const response = await fetch(form.action, {
-      method: 'POST',
-      body: new FormData(form),
-      headers: { Accept: 'application/json' },
-    });
-    if (response.ok) {
-      form.reset();
-      status.textContent = 'Thank you! I\'ll be in touch within one working day.';
-    } else {
-      status.textContent = 'Something went wrong. Please email me directly.';
-    }
-  } catch {
-    status.textContent = 'Network error. Please email me directly.';
-  }
+  const url = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
+  window.open(url, '_blank', 'noopener');
+  status.textContent = 'Opening WhatsApp… just tap Send. If nothing opened, message +60 10-805 5081.';
 });

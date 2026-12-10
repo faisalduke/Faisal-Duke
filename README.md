@@ -39,31 +39,28 @@ Keep photos under ~1400px wide so the site stays fast (most phones can resize wh
 
 ## Step 2: Put it online for free (GitHub Pages)
 
-Your files are already in a GitHub repository (`faisalduke/Faisal-Duke`).
+The site is already on the `main` branch, ready to publish. Two settings on GitHub:
 
-1. Merge this branch into your main branch (or ask Claude to open a pull request).
-2. On GitHub, open the repository → **Settings** → **Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/ (root)**, then **Save**.
-4. Wait 1–2 minutes. Your site will be live at
+1. **Make the repository public.** Free GitHub accounts can only publish public repositories.
+   Repository → **Settings** → **General** → scroll to **Danger Zone** → **Change visibility** → **Public**.
+   (Everything in this repository is already meant for the public website.)
+2. **Turn on Pages.** Repository → **Settings** → **Pages** → under **Build and deployment** choose
+   **Deploy from a branch**, branch **main**, folder **/ (root)** → **Save**.
+3. Wait 1–2 minutes and refresh the Pages settings. Your site will be live at
    **`https://faisalduke.github.io/Faisal-Duke/`**
 
-Every time you change a file and push it to `main`, the site updates automatically.
+Every time a change is pushed to `main`, the site updates automatically.
 
-> **Note:** GitHub Pages is free for public repositories. If your repository is private,
-> make it public (Settings → General → Danger Zone → Change visibility), or use
-> **Netlify** or **Cloudflare Pages** instead. Both are free: drag-and-drop this folder at
-> <https://app.netlify.com/drop>.
+> Prefer to keep the repository private? Drag this folder onto <https://app.netlify.com/drop>
+> (free) and you get a live link in seconds.
 
 ---
 
-## Step 3: Make the contact form send you emails (free)
+## Step 3: The enquiry form (already working)
 
-Static websites can't send email on their own, so we use **Formspree** (free for 50 messages/month).
-
-1. Sign up at <https://formspree.io>.
-2. Create a new form. You'll get an address like `https://formspree.io/f/abcdwxyz`.
-3. In `index.html`, replace `YOUR_FORM_ID` with your code (e.g. `abcdwxyz`).
-4. Push the change. Messages from your site now arrive in your inbox.
+The form needs no sign-up: when a visitor presses **Send via WhatsApp**, `script.js` writes their
+answers into a WhatsApp message to +60 10-805 5081 and they just tap Send. To change the number,
+edit `WHATSAPP_NUMBER` at the top of section 3 in `script.js`.
 
 ---
 
