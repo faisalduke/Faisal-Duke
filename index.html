@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ============================================================
+       LESSON 1: The <head> holds information ABOUT the page.
+       Visitors don't see it, but browsers and Google read it.
+       ============================================================ -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faisal Duke F&amp;B Consulting | Restaurant &amp; Café Consultant</title>
+  <!-- This description is what Google shows under your link in search results -->
+  <meta name="description" content="Food & beverage consulting for restaurants, cafés and cloud kitchens: concept development, menu engineering, cost control, kitchen setup and staff training.">
+
+  <!-- Fonts from Google Fonts (free) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Our own styling lives in a separate file -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ============================================================
+       LESSON 2: The <body> is everything visitors see.
+       It's built from blocks: header, sections, footer.
+       ============================================================ -->
+
+  <!-- ---------- HEADER / NAVIGATION ---------- -->
+  <header class="site-header">
+    <div class="container nav">
+      <a href="#top" class="logo">Faisal Duke <span>F&amp;B Consulting</span></a>
+      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <nav class="nav-links">
+        <a href="#services">Services</a>
+        <a href="#process">How it works</a>
+        <a href="#about">About</a>
+        <a href="#contact" class="btn btn-small">Book a call</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ---------- HERO (the first thing people see) ---------- -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">Food &amp; Beverage Consulting</p>
+        <h1>Build a restaurant that's loved <em>and</em> profitable.</h1>
+        <p class="lead">
+          From first idea to opening night and beyond, I help restaurant, café and
+          cloud-kitchen owners sharpen their concept, fix their numbers and run
+          a kitchen that works.
+        </p>
+        <div class="hero-actions">
+          <a href="#contact" class="btn">Book a free 30-min consultation</a>
+          <a href="#services" class="btn btn-ghost">See services</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- SERVICES ---------- -->
+    <section id="services" class="section">
+      <div class="container">
+        <p class="eyebrow">What I do</p>
+        <h2>Services</h2>
+        <!-- Each "card" is one service. Copy a card to add a new service. -->
+        <div class="cards">
+          <article class="card">
+            <h3>Concept &amp; Business Planning</h3>
+            <p>Market research, target guests, positioning, location review and a realistic financial plan before you spend a cent on fit-out.</p>
+          </article>
+          <article class="card">
+            <h3>Menu Engineering</h3>
+            <p>Recipe costing, pricing, and a menu designed to steer guests toward your most profitable dishes.</p>
+          </article>
+          <article class="card">
+            <h3>Cost Control &amp; Profitability</h3>
+            <p>Food cost, labour cost, waste and supplier review. Clear monthly numbers so you know where the money goes.</p>
+          </article>
+          <article class="card">
+            <h3>Kitchen Design &amp; Operations</h3>
+            <p>Kitchen layout, equipment lists, workflows and SOPs that keep service fast and consistent.</p>
+          </article>
+          <article class="card">
+            <h3>Staff Training</h3>
+            <p>Front-of-house service standards, kitchen hygiene, upselling and team leadership training.</p>
+          </article>
+          <article class="card">
+            <h3>Pre-Opening Support</h3>
+            <p>A step-by-step launch plan: licences checklist, hiring, soft opening and the first 90 days.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- PROCESS ---------- -->
+    <section id="process" class="section section-alt">
+      <div class="container">
+        <p class="eyebrow">How it works</p>
+        <h2>Four simple steps</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <h3>Free discovery call</h3>
+            <p>We talk about your business, goals and biggest headaches.</p>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <h3>On-site assessment</h3>
+            <p>I visit, review your menu, numbers and operations, and find the gaps.</p>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <h3>Action plan</h3>
+            <p>You get a clear, prioritised plan with costs and timelines.</p>
+          </li>
+          <li>
+            <span class="step-num">4</span>
+            <h3>Hands-on implementation</h3>
+            <p>I work alongside your team until the changes stick.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ---------- ABOUT ---------- -->
+    <section id="about" class="section">
+      <div class="container about">
+        <div class="about-photo" aria-hidden="true">
+          <!-- To use your own photo: put photo.jpg in this folder and replace
+               this <div> with:  <img src="photo.jpg" alt="Faisal Duke"> -->
+          <span>FD</span>
+        </div>
+        <div>
+          <p class="eyebrow">About</p>
+          <h2>Hi, I'm Faisal.</h2>
+          <!-- ✏️ EDIT ME: replace with your real story and experience -->
+          <p>
+            I'm an F&amp;B consultant who helps owners turn good food into a good business.
+            I've worked across kitchens, dining rooms and back offices, so I understand
+            the pressure of a Friday-night rush and the stress of a tight month.
+          </p>
+          <p>
+            My approach is practical: no thick reports that sit in a drawer, just
+            clear priorities and hands-on help to get results.
+          </p>
+          <ul class="ticks">
+            <li>Restaurants, cafés, bakeries &amp; cloud kitchens</li>
+            <li>New openings and existing businesses</li>
+            <li>Straight talk, clear numbers, practical fixes</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- CONTACT ---------- -->
+    <section id="contact" class="section section-dark">
+      <div class="container contact">
+        <div>
+          <p class="eyebrow">Get in touch</p>
+          <h2>Let's talk about your business.</h2>
+          <p>Tell me a little about your restaurant or idea and I'll get back to you within one working day.</p>
+          <!-- ✏️ EDIT ME: put your real email and WhatsApp number here
+               (WhatsApp number: country code + number, digits only, e.g. 60123456789) -->
+          <p class="contact-direct">
+            <a href="mailto:hello@yourbusiness.com">hello@yourbusiness.com</a><br>
+            <a href="https://wa.me/00000000000" target="_blank" rel="noopener">Message on WhatsApp →</a>
+          </p>
+        </div>
+
+        <!-- LESSON 3: A form. Sending it uses Formspree (free).
+             Replace YOUR_FORM_ID with the ID from formspree.io (see README). -->
+        <form class="contact-form" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+          <label>Your name
+            <input type="text" name="name" required>
+          </label>
+          <label>Email
+            <input type="email" name="email" required>
+          </label>
+          <label>Business type
+            <select name="business_type">
+              <option>Restaurant</option>
+              <option>Café</option>
+              <option>Cloud kitchen</option>
+              <option>Bakery</option>
+              <option>Just an idea for now</option>
+            </select>
+          </label>
+          <label>How can I help?
+            <textarea name="message" rows="4" required></textarea>
+          </label>
+          <button type="submit" class="btn">Send message</button>
+          <p class="form-status" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ---------- FOOTER ---------- -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>© <span id="year"></span> Faisal Duke F&amp;B Consulting. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Small bits of interactivity (mobile menu, form, year) -->
+  <script src="script.js"></script>
+</body>
+</html>
