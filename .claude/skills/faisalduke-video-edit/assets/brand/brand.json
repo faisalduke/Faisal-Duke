@@ -1,0 +1,31 @@
+{
+  "name": "DEUK",
+  "tagline": "FOOD REDEFINE",
+  "owner": "Faisal Duke",
+  "colors": {
+    "red": "#FF0000",
+    "black": "#000000",
+    "white": "#FFFFFF"
+  },
+  "caption_font": "Montserrat",
+  "caption_weight": 800,
+  "caption_color": "#FFFFFF",
+  "emphasis_font": "Montserrat",
+  "emphasis_weight": 900,
+  "emphasis_tracking": "0.18em",
+  "accent_color": "#FF0000",
+  "logo": "brand/deuk_logo_red.png",
+  "logo_white": "brand/deuk_logo_white.png",
+  "mark": "brand/deuk_mark_red.png",
+  "mark_white": "brand/deuk_mark_white.png",
+  "end_card_seconds": 1.6,
+  "watermark": false,
+  "voice": {
+    "engine": "elevenlabs",
+    "voice_id": "wIOy9I1bihjojZYDXcWh",
+    "name": "Faisal Duke",
+    "model_id": "eleven_multilingual_v2",
+    "output_format": "mp3_44100_128",
+    "settings": {"stability": 0.45, "similarity_boost": 0.85, "style": 0.35, "use_speaker_boost": true, "speed": 1.05}
+  }
+}
