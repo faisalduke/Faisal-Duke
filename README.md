@@ -87,3 +87,18 @@ This is the only part that isn't free.
 - **Google Search Console** (free): submit your site so Google indexes it.
 - Put your website link on Instagram, LinkedIn, WhatsApp Business and your email signature.
 - Add real testimonials and before/after results from clients as you get them. They're your best sales tool.
+
+---
+
+## Video editing skill (`.claude/skills/faisalduke-video-edit/`)
+
+Not part of the website: it's a Claude skill for DEUK videos, so any Claude Code session that opens this
+repository edits TikTok, Reels and Shorts the DEUK way:
+
+- **Brand:** the logo (red and white, transparent background), DEUK red `#FF0000` on black, Montserrat type, and a logo end card on every video
+- **Voice:** the narrator is Faisal Duke's ElevenLabs voice. The API key is *not* stored here; it lives in the cloud environment's settings
+- **Style:** the editing rules (pacing about 1 second per shot, word-timed captions, hooks, -14 LUFS loudness)
+- **Pipeline:** scripts that turn raw footage plus a script into a finished vertical MP4 (Whisper, FFmpeg, Remotion)
+
+Start with `SKILL.md` in that folder. GitHub Pages serves files from the published branch, so keep this folder off the
+live site's branch, or delete it there, if you don't want the skill files online.

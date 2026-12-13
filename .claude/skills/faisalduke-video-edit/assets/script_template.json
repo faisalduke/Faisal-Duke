@@ -1,0 +1,27 @@
+{
+  "title": "Working title",
+  "footage": "footage/raw",
+  "look": "natural",
+  "lines": [
+    {
+      "vo": "Hook line that names the payoff, spoken from frame one.",
+      "emphasis": {"word": "payoff", "text": "PAYOFF"},
+      "shots": [["CLIP_OF_THE_RESULT", 0.0], ["CLIP_OF_THE_START", 0.0]]
+    },
+    {
+      "vo": "Context line.",
+      "title": {"main": "SHORT TITLE", "sub": "event or series name"},
+      "transition_in": "whip",
+      "shots": [["CLIP", 0.0], ["CLIP", 0.0]]
+    },
+    {
+      "vo": "Process line. Short sentences.",
+      "shots": [["CLIP", 0.0], ["CLIP", 0.0], ["CLIP", 0.0]]
+    },
+    {
+      "vo": "Payoff line again, then the call to action.",
+      "tail": 0.8,
+      "shots": [["CLIP_OF_THE_RESULT", 0.0]]
+    }
+  ]
+}
