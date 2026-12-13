@@ -16,8 +16,10 @@ Open any of them: the comments marked **LESSON 1–6** walk you through how each
 
 ## Step 1: Edit your content
 
-Your business name, logo, contacts, services, projects, awards, bio and photos are already in
-(taken from your CV and the DEUK company profile).
+Your business name, logo, contacts, services, projects, bio and photos are already in
+(taken from your CV and the DEUK company profile). The page is built around four services:
+**F&B consultation**, **training**, **kitchen & central kitchen setup** and **F&B startup**,
+with a step-by-step "opening order" ticket for new businesses in the F&B startups section.
 
 **Photos** live in `images/photos/`. To swap a photo, replace the file with one of the same name,
 or add a new file and point an `<img src="images/photos/your-file.jpg" alt="what it shows">` at it.
@@ -29,9 +31,11 @@ Keep photos under ~1400px wide so the site stays fast (most phones can resize wh
 (the "D" icon) and `favicon.png` (browser-tab icon). To swap one, replace the file with the same name.
 
 **Change colours:** at the top of `styles.css`, edit the values under `:root`
-(e.g. `--red: #f00000;`). Find colour codes at <https://coolors.co>.
+(e.g. `--red: #e00000;` for buttons). Find colour codes at <https://coolors.co>.
 
-**Add a service:** copy one `<article class="card"> … </article>` block and change the text.
+**Add a service:** copy one `<article class="pillar"> … </article>` block and change the text.
+
+**Change the startup steps:** edit the `<li>` lines inside `<ol class="ticket">` in the "F&B startups" section.
 
 **Preview:** double-click `index.html` and it opens in your browser. Refresh after each change.
 
