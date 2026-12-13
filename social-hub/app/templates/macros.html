@@ -1,0 +1,4 @@
+{% macro chip(name, platforms) -%}
+{%- for p in platforms if p.name == name -%}<span class="chip" style="--c: {{ p.color }}">{{ p.label }}</span>{%- endfor -%}
+{%- endmacro %}
+{% macro num(v) -%}{{ "{:,}".format(v) if v is not none else "–" }}{%- endmacro %}

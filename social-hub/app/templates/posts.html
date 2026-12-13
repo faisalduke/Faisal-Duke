@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import chip %}
+{% block title %}Posts{% endblock %}
+{% block content %}
+<div class="head"><h1>Posts</h1><a class="btn" href="/compose">New post</a></div>
+<section class="panel">
+<table>
+  <thead><tr><th>When</th><th>Post</th><th>Where</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for p in posts %}
+    {% set results = p.results | fromjson %}
+    <tr>
+      <td class="nowrap">{{ p.scheduled_at | local }}</td>
+      <td>{% if p.media_type %}<span class="muted">[{{ 'photo' if p.media_type == 'image' else 'video' }}]</span> {% endif %}{{ p.text | truncate(120) }}</td>
+      <td>{% for n in p.platforms | fromjson %}
+            {% set r = results.get(n) %}
+            <div>{{ chip(n, platforms) }}
+              {% if r and r.ok %}{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">view</a>{% else %}<span class="up">done</span>{% endif %}{% if r.note %} <span class="muted tiny">{{ r.note }}</span>{% endif %}
+              {% elif r %}<span class="down tiny">{{ r.error }}</span>{% endif %}</div>
+          {% endfor %}</td>
+      <td><span class="status {{ p.status }}">{{ p.status }}</span></td>
+      <td class="nowrap">
+        {% if p.status in ('scheduled', 'failed', 'partial') %}
+        <form method="post" action="/posts/{{ p.id }}/publish" class="inline"><button class="btn small">{{ 'Retry' if p.status != 'scheduled' else 'Post now' }}</button></form>
+        {% endif %}
+        <form method="post" action="/posts/{{ p.id }}/delete" class="inline" onsubmit="return confirm('Remove this post from Social Hub?')"><button class="btn small ghost">Remove</button></form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No posts yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</section>
+{% endblock %}

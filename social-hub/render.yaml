@@ -1,0 +1,41 @@
+# One-click setup on Render (render.com): New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: deuk-social-hub
+    runtime: docker
+    rootDir: social-hub
+    plan: starter            # a paid plan is needed for the disk below and to stay awake 24/7
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: TIMEZONE
+        value: Asia/Kuala_Lumpur
+      - key: DEMO_MODE
+        value: "true"
+      - key: INSTAGRAM_APP_ID
+        sync: false
+      - key: INSTAGRAM_APP_SECRET
+        sync: false
+      - key: THREADS_APP_ID
+        sync: false
+      - key: THREADS_APP_SECRET
+        sync: false
+      - key: TIKTOK_CLIENT_KEY
+        sync: false
+      - key: TIKTOK_CLIENT_SECRET
+        sync: false
+      - key: LINKEDIN_CLIENT_ID
+        sync: false
+      - key: LINKEDIN_CLIENT_SECRET
+        sync: false
+      - key: ALERT_KEYWORDS
+        value: price,booking,quote,complaint,halal

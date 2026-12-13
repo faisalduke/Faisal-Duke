@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Log in · Social Hub</title>
+  <link rel="icon" href="/static/favicon.png">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login">
+  <form method="post" action="/login" class="panel">
+    <img src="/static/logo.png" alt="" width="56">
+    <h1>Social Hub</h1>
+    <p class="muted">Deuk Gastronomy social media control room</p>
+    {% for p in problems %}<div class="flash error">{{ p }}</div>{% endfor %}
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <input type="password" name="password" placeholder="Password" autofocus required>
+    <button class="btn">Log in</button>
+  </form>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}New post{% endblock %}
+{% block content %}
+<h1>New post</h1>
+<form method="post" action="/compose" enctype="multipart/form-data" class="panel compose">
+  <label>Post to</label>
+  <div class="pick">
+  {% for p in platforms %}
+    <label class="opt {{ '' if p.name in connected else 'off' }}" style="--c: {{ p.color }}">
+      <input type="checkbox" name="platforms" value="{{ p.name }}" data-limit="{{ p.char_limit }}"
+             data-text="{{ p.can_text|int }}" data-image="{{ p.can_image|int }}" data-video="{{ p.can_video|int }}"
+             {{ 'checked' if p.name in connected }} {{ '' if p.name in connected else 'disabled' }}>
+      <span><b>{{ p.label }}</b><br><small>{{ p.limits_note if p.name in connected else 'Not connected' }}</small></span>
+    </label>
+  {% endfor %}
+  </div>
+
+  <label for="text">Text <span id="count" class="muted small"></span></label>
+  <textarea id="text" name="text" rows="7" placeholder="What's cooking at Deuk Gastronomy?"></textarea>
+
+  <label for="media">Photo (.jpg) or video (.mp4), optional</label>
+  <input id="media" type="file" name="media" accept=".jpg,.jpeg,.mp4,image/jpeg,video/mp4">
+  <p id="warn" class="flash error" hidden></p>
+
+  <label>When</label>
+  <div class="when">
+    <label><input type="radio" name="when" value="now" checked> Publish now</label>
+    <label><input type="radio" name="when" value="later"> Schedule for
+      <input type="datetime-local" name="scheduled_at" value="{{ default_time }}"></label>
+    <span class="muted small">({{ tzname }} time)</span>
+  </div>
+
+  <button class="btn">Post</button>
+</form>
+<script src="/static/compose.js"></script>
+{% endblock %}

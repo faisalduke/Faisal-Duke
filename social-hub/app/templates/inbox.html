@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import chip %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Inbox</h1>
+  <form method="post" action="/sync"><button class="btn ghost">Check for new</button></form>
+</div>
+<nav class="filters">
+  <a href="/inbox?show={{ show }}" class="{{ 'on' if not filter_platform }}">All</a>
+  {% for p in platforms if p.can_comments %}<a href="/inbox?platform={{ p.name }}&show={{ show }}" class="{{ 'on' if filter_platform == p.name }}">{{ p.label }}</a>{% endfor %}
+  <span class="sep"></span>
+  <a href="/inbox?platform={{ filter_platform }}&show=open" class="{{ 'on' if show == 'open' }}">Needs reply</a>
+  <a href="/inbox?platform={{ filter_platform }}&show=all" class="{{ 'on' if show == 'all' }}">Everything</a>
+</nav>
+<p class="muted small">TikTok's API does not share comments or messages. Threads and LinkedIn share comments only.</p>
+{% for i in items %}
+  <article class="panel msg {{ 'done' if i.replied }}">
+    <div class="meta">{{ chip(i.platform, platforms) }} <span class="kind">{{ i.kind }}</span>
+      <b>@{{ i.author }}</b> <span class="muted small">{{ i.created_at | local }}</span>
+      {% if i.permalink %}<a class="small" href="{{ i.permalink }}" target="_blank" rel="noopener">open post</a>{% endif %}</div>
+    <p>{{ i.text }}</p>
+    {% if i.reply_text %}<p class="reply">↳ You: {{ i.reply_text }}</p>{% endif %}
+    {% if not i.replied %}
+    <form method="post" action="/inbox/{{ i.id }}/reply" class="replyform">
+      <input name="text" placeholder="Write a reply…" required>
+      <button class="btn small">Reply</button>
+    </form>
+    <form method="post" action="/inbox/{{ i.id }}/done" class="inline"><button class="link small">Mark as done</button></form>
+    {% endif %}
+  </article>
+{% else %}
+  <section class="panel"><p class="muted">Nothing here. New comments and messages are checked every 15 minutes.</p></section>
+{% endfor %}
+{% endblock %}

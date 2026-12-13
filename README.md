@@ -83,3 +83,11 @@ This is the only part that isn't free.
 - **Google Search Console** (free): submit your site so Google indexes it.
 - Put your website link on Instagram, LinkedIn, WhatsApp Business and your email signature.
 - Add real testimonials and before/after results from clients as you get them. They're your best sales tool.
+
+---
+
+## Social Hub (social media dashboard)
+
+The `social-hub/` folder holds a separate app for posting, scheduling, stats, comments and alerts
+on Instagram, TikTok, LinkedIn and Threads. It does not affect the website.
+See [`social-hub/README.md`](social-hub/README.md).

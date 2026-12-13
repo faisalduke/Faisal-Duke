@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<h1>Accounts</h1>
+<div class="cards">
+{% for r in rows %}
+  <article class="card" style="--c: {{ r.p.color }}">
+    <h3>{{ r.p.label }}</h3>
+    {% if r.acc %}
+      <p>Connected as <b>{{ r.acc.username }}</b></p>
+      {% if r.acc.expires_at %}<p class="muted small">Login valid until {{ r.acc.expires_at | local }} (renewed automatically where the platform allows)</p>{% endif %}
+      <form method="post" action="/connect/{{ r.p.name }}" class="inline"><button class="btn small ghost">Reconnect</button></form>
+      <form method="post" action="/accounts/{{ r.p.name }}/disconnect" class="inline" onsubmit="return confirm('Disconnect {{ r.p.label }}?')"><button class="btn small ghost">Disconnect</button></form>
+    {% else %}
+      <p class="muted">Not connected.</p>
+      <form method="post" action="/connect/{{ r.p.name }}"><button class="btn small" {{ '' if r.p.configured() else 'disabled' }}>Connect {{ r.p.label }}</button></form>
+      {% if not r.p.configured() %}<p class="muted tiny">App keys missing in settings. See README section "Connecting {{ r.p.label }}".</p>{% endif %}
+    {% endif %}
+    <p class="muted tiny">{{ r.p.limits_note }}</p>
+    {% if not demo %}<p class="muted tiny">Redirect URL for the developer app: <code>{{ r.redirect }}</code></p>{% endif %}
+  </article>
+{% endfor %}
+</div>
+{% endblock %}
