@@ -79,6 +79,23 @@ class Platform:
     can_messages = False
     limits_note = ""
     char_limit = 2200
+    has_stats = True
+    # Set per brand by the registry (platforms/__init__.py).
+    brand = ""
+    brand_label = ""
+
+    @property
+    def key(self) -> str:
+        """Unique id of this account slot, e.g. "faisal/instagram"."""
+        return f"{self.brand}/{self.name}"
+
+    @property
+    def display(self) -> str:
+        return f"{self.brand_label} · {self.label}"
+
+    @property
+    def brand_short(self) -> str:
+        return self.brand_label.split()[0] if self.brand_label else ""
 
     def configured(self) -> bool:
         raise NotImplementedError

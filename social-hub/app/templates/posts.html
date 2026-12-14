@@ -14,7 +14,7 @@
       <td>{% if p.media_type %}<span class="muted">[{{ 'photo' if p.media_type == 'image' else 'video' }}]</span> {% endif %}{{ p.text | truncate(120) }}</td>
       <td>{% for n in p.platforms | fromjson %}
             {% set r = results.get(n) %}
-            <div>{{ chip(n, platforms) }}
+            <div>{{ chip(n, pmap, 'all') }}
               {% if r and r.ok %}{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">view</a>{% else %}<span class="up">done</span>{% endif %}{% if r.note %} <span class="muted tiny">{{ r.note }}</span>{% endif %}
               {% elif r %}<span class="down tiny">{{ r.error }}</span>{% endif %}</div>
           {% endfor %}</td>

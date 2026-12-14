@@ -24,31 +24,41 @@ class LinkedIn(Platform):
     char_limit = 3000
     limits_note = "Posts as your company page: text, or text with one photo. Video is not supported here."
 
+    @property
+    def client_id(self) -> str:
+        return settings.linkedin_client_id
+
+    @property
+    def client_secret(self) -> str:
+        return settings.linkedin_client_secret
+
+    scopes = SCOPES
+
     def configured(self) -> bool:
-        return bool(settings.linkedin_client_id and settings.linkedin_client_secret)
+        return bool(self.client_id and self.client_secret)
 
     def headers(self, acc) -> dict:
         return {"Authorization": f"Bearer {acc['access_token']}",
                 "LinkedIn-Version": settings.linkedin_api_version,
                 "X-Restli-Protocol-Version": "2.0.0"}
 
-    def org_urn(self, acc) -> str:
+    def author_urn(self, acc) -> str:
         return f"urn:li:organization:{acc['account_id']}"
 
     def auth_url(self, state: str) -> str:
         return "https://www.linkedin.com/oauth/v2/authorization?" + urlencode({
             "response_type": "code",
-            "client_id": settings.linkedin_client_id,
+            "client_id": self.client_id,
             "redirect_uri": settings.redirect_uri(self.name),
-            "scope": " ".join(SCOPES),
+            "scope": " ".join(self.scopes),
             "state": state,
         })
 
     def _token(self, data: dict) -> dict:
         with http() as c:
             body = check(c.post("https://www.linkedin.com/oauth/v2/accessToken", data={
-                "client_id": settings.linkedin_client_id,
-                "client_secret": settings.linkedin_client_secret, **data}))
+                "client_id": self.client_id,
+                "client_secret": self.client_secret, **data}))
         return {"access_token": body["access_token"],
                 "refresh_token": body.get("refresh_token"),
                 "expires_at": expires_from(body.get("expires_in"))}
@@ -75,7 +85,7 @@ class LinkedIn(Platform):
         return self._token({"grant_type": "refresh_token", "refresh_token": acc["refresh_token"]})
 
     def fetch_stats(self, acc: dict) -> dict:
-        urn = self.org_urn(acc)
+        urn = self.author_urn(acc)
         with http() as c:
             size = check(c.get(f"{REST}/networkSizes/{quote(urn, safe='')}", headers=self.headers(acc),
                                params={"edgeType": "COMPANY_FOLLOWED_BY_MEMBER"}))
@@ -87,7 +97,7 @@ class LinkedIn(Platform):
                 "views": total.get("impressionCount")}
 
     def fetch_inbox(self, acc: dict) -> list[dict]:
-        urn = self.org_urn(acc)
+        urn = self.author_urn(acc)
         items = []
         with http() as c:
             posts = check(c.get(f"{REST}/posts", headers=self.headers(acc), params={
@@ -114,7 +124,7 @@ class LinkedIn(Platform):
 
     def publish(self, acc, text, media_path, media_type, media_url) -> dict:
         self.check_media(text, media_type)
-        urn = self.org_urn(acc)
+        urn = self.author_urn(acc)
         body = {
             "author": urn,
             "commentary": text,
@@ -141,9 +151,52 @@ class LinkedIn(Platform):
         return {"id": post_id, "url": f"https://www.linkedin.com/feed/update/{post_id}/" if post_id else None}
 
     def reply(self, acc, item, text) -> None:
-        urn = self.org_urn(acc)
+        urn = self.author_urn(acc)
         with http() as c:
             check(c.post(f"{REST}/socialActions/{quote(item['parent_id'], safe='')}/comments",
                          headers=self.headers(acc), json={
                              "actor": urn, "object": item["parent_id"],
                              "parentComment": item["external_id"], "message": {"text": text}}))
+
+
+class LinkedInPersonal(LinkedIn):
+    """A personal LinkedIn profile, via LinkedIn's self-serve "Share on LinkedIn" product.
+
+    LinkedIn only lets outside apps *post* for personal profiles: follower counts,
+    post stats and comments are not available through its API.
+    Docs: https://learn.microsoft.com/linkedin/consumer/integrations/self-serve/share-on-linkedin
+    """
+    can_comments = False
+    has_stats = False
+    scopes = ["openid", "profile", "w_member_social"]
+    limits_note = ("Posts on your personal profile: text, or text with one photo. LinkedIn does not share "
+                   "stats or comments of personal profiles with outside apps.")
+
+    @property
+    def client_id(self) -> str:
+        return settings.linkedin_personal_client_id
+
+    @property
+    def client_secret(self) -> str:
+        return settings.linkedin_personal_client_secret
+
+    def author_urn(self, acc) -> str:
+        return f"urn:li:person:{acc['account_id']}"
+
+    def exchange_code(self, code: str) -> dict:
+        fields = self._token({"grant_type": "authorization_code", "code": code,
+                              "redirect_uri": settings.redirect_uri(self.name)})
+        with http() as c:
+            me = check(c.get("https://api.linkedin.com/v2/userinfo",
+                             headers={"Authorization": f"Bearer {fields['access_token']}"}))
+        fields.update(account_id=me["sub"], username=me.get("name") or "LinkedIn profile")
+        return fields
+
+    def fetch_stats(self, acc: dict) -> dict:
+        return {}
+
+    def fetch_inbox(self, acc: dict) -> list[dict]:
+        return []
+
+    def reply(self, acc, item, text) -> None:
+        raise PlatformError("LinkedIn does not allow replying for personal profiles through its API.")

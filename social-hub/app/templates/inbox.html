@@ -8,15 +8,15 @@
 </div>
 <nav class="filters">
   <a href="/inbox?show={{ show }}" class="{{ 'on' if not filter_platform }}">All</a>
-  {% for p in platforms if p.can_comments %}<a href="/inbox?platform={{ p.name }}&show={{ show }}" class="{{ 'on' if filter_platform == p.name }}">{{ p.label }}</a>{% endfor %}
+  {% for name, label in inbox_platforms %}<a href="/inbox?platform={{ name }}&show={{ show }}" class="{{ 'on' if filter_platform == name }}">{{ label }}</a>{% endfor %}
   <span class="sep"></span>
   <a href="/inbox?platform={{ filter_platform }}&show=open" class="{{ 'on' if show == 'open' }}">Needs reply</a>
   <a href="/inbox?platform={{ filter_platform }}&show=all" class="{{ 'on' if show == 'all' }}">Everything</a>
 </nav>
-<p class="muted small">TikTok's API does not share comments or messages. Threads and LinkedIn share comments only.</p>
+<p class="muted small">TikTok's API does not share comments or messages. Threads and LinkedIn company pages share comments only; personal LinkedIn profiles share neither.</p>
 {% for i in items %}
   <article class="panel msg {{ 'done' if i.replied }}">
-    <div class="meta">{{ chip(i.platform, platforms) }} <span class="kind">{{ i.kind }}</span>
+    <div class="meta">{{ chip(i.brand ~ '/' ~ i.platform, pmap, brand) }} <span class="kind">{{ i.kind }}</span>
       <b>@{{ i.author }}</b> <span class="muted small">{{ i.created_at | local }}</span>
       {% if i.permalink %}<a class="small" href="{{ i.permalink }}" target="_blank" rel="noopener">open post</a>{% endif %}</div>
     <p>{{ i.text }}</p>

@@ -13,8 +13,9 @@ from .config import settings
 log = logging.getLogger("socialhub.alerts")
 
 
-def raise_alert(message: str, platform: str | None = None, level: str = "info", email: bool = True) -> None:
-    db.add_alert(message, platform, level)
+def raise_alert(message: str, platform: str | None = None, level: str = "info", email: bool = True,
+                brand: str | None = None) -> None:
+    db.add_alert(message, platform, level, brand)
     if email:
         send_email(f"[Social Hub] {message[:80]}", message)
 
@@ -39,16 +40,18 @@ def send_email(subject: str, body: str) -> bool:
         return False
 
 
-def check_new_inbox_item(platform_label: str, item: dict) -> None:
+def check_new_inbox_item(platform, item: dict) -> None:
+    """platform: the connector the item came from (its .display names brand and network)."""
+    where = platform.display
     text = (item.get("text") or "").lower()
     hits = [k for k in settings.alert_keywords if k in text]
     kind = "message" if item["kind"] == "message" else "comment"
     if hits:
-        raise_alert(f"{platform_label}: {kind} from @{item.get('author')} mentions "
-                    f"{', '.join(hits)}: \"{item.get('text')}\"", item.get("platform"), "warning")
+        raise_alert(f"{where}: {kind} from @{item.get('author')} mentions "
+                    f"{', '.join(hits)}: \"{item.get('text')}\"", platform.name, "warning", brand=platform.brand)
     elif kind == "message":
-        raise_alert(f"{platform_label}: new message from @{item.get('author')}: \"{item.get('text')}\"",
-                    item.get("platform"))
+        raise_alert(f"{where}: new message from @{item.get('author')}: \"{item.get('text')}\"",
+                    platform.name, brand=platform.brand)
 
 
 def check_followers(platform, previous: int | None, current: int | None) -> None:
@@ -56,5 +59,5 @@ def check_followers(platform, previous: int | None, current: int | None) -> None
         return
     drop = previous - current
     if drop >= settings.follower_drop_alert:
-        raise_alert(f"{platform.label}: followers dropped by {drop} (from {previous} to {current}).",
-                    platform.name, "warning")
+        raise_alert(f"{platform.display}: followers dropped by {drop} (from {previous} to {current}).",
+                    platform.name, "warning", brand=platform.brand)

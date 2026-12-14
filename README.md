@@ -89,5 +89,5 @@ This is the only part that isn't free.
 ## Social Hub (social media dashboard)
 
 The `social-hub/` folder holds a separate app for posting, scheduling, stats, comments and alerts
-on Instagram, TikTok, LinkedIn and Threads. It does not affect the website.
+on Instagram, TikTok, LinkedIn and Threads, for both Deuk Gastronomy and Faisal Duke. It does not affect the website.
 See [`social-hub/README.md`](social-hub/README.md).

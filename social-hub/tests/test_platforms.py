@@ -5,7 +5,7 @@ import pytest
 
 from app.platforms import base
 from app.platforms.instagram import Instagram
-from app.platforms.linkedin import LinkedIn
+from app.platforms.linkedin import LinkedIn, LinkedInPersonal
 from app.platforms.threads import Threads
 from app.platforms.tiktok import TikTok
 
@@ -157,3 +157,29 @@ def test_linkedin_text_post_and_reply(api):
 def test_linkedin_rejects_video():
     with pytest.raises(base.PlatformError):
         LinkedIn().check_media("x", "video")
+
+
+def test_linkedin_personal_profile_connect_and_post(api):
+    fake = api({
+        ("POST", "oauth/v2/accessToken"): {"access_token": "lt", "expires_in": 5184000},
+        ("GET", "/v2/userinfo"): {"sub": "abc123", "name": "Faisal Duke"},
+        ("POST", "/rest/posts"): (201, {}, {"x-restli-id": "urn:li:share:9"}),
+    })
+    li = LinkedInPersonal()
+    assert "w_member_social" in li.auth_url("s") and "organization" not in li.auth_url("s")
+    acc = li.exchange_code("CODE")
+    assert acc["account_id"] == "abc123" and acc["username"] == "Faisal Duke"
+    li.publish({**ACC, **acc}, "Hi from my profile", None, None, None)
+    body = json.loads(fake.calls[-1].content)
+    assert body["author"] == "urn:li:person:abc123"
+    assert li.fetch_inbox(acc) == [] and not li.has_stats and not li.can_comments
+
+
+def test_registry_has_four_accounts_per_brand():
+    from app.platforms import all_platforms, get_platform
+    keys = [p.key for p in all_platforms()]
+    assert keys == ["deuk/instagram", "deuk/tiktok", "deuk/linkedin", "deuk/threads",
+                    "faisal/instagram", "faisal/tiktok", "faisal/linkedin", "faisal/threads"]
+    assert isinstance(get_platform("faisal", "linkedin"), LinkedInPersonal)
+    assert not isinstance(get_platform("deuk", "linkedin"), LinkedInPersonal)
+    assert get_platform("faisal", "instagram").display == "Faisal Duke · Instagram"

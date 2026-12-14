@@ -113,14 +113,37 @@ def logout(request: Request):
     return RedirectResponse("/login", status_code=303)
 
 
+def current_brand(request: Request) -> str:
+    """The brand chosen in the header switcher, or "all"."""
+    brand = request.session.get("brand", "all")
+    return brand if brand in dict(settings.brands) else "all"
+
+
+def brand_sql(request: Request, column: str = "brand") -> tuple[str, list]:
+    brand = current_brand(request)
+    return ("", []) if brand == "all" else (f" AND {column}=?", [brand])
+
+
 def page(request: Request, name: str, **ctx):
+    where, args = brand_sql(request)
     with db.connect() as conn:
-        unseen_inbox = conn.execute("SELECT COUNT(*) FROM inbox WHERE seen=0").fetchone()[0]
-        unseen_alerts = conn.execute("SELECT COUNT(*) FROM alerts WHERE seen=0").fetchone()[0]
+        unseen_inbox = conn.execute("SELECT COUNT(*) FROM inbox WHERE seen=0" + where, args).fetchone()[0]
+        unseen_alerts = conn.execute("SELECT COUNT(*) FROM alerts WHERE seen=0" + where, args).fetchone()[0]
     flash = request.session.pop("flash", None)
+    brand = current_brand(request)
     return templates.TemplateResponse(request, name, {
         "demo": settings.demo_mode, "unseen_inbox": unseen_inbox, "unseen_alerts": unseen_alerts,
-        "flash": flash, "platforms": all_platforms(), "tzname": settings.timezone, **ctx})
+        "flash": flash, "platforms": all_platforms(brand), "pmap": {p.key: p for p in all_platforms()},
+        "brands": settings.brands, "brand": brand,
+        "brand_label": "All brands" if brand == "all" else settings.brand_label(brand), "tzname": settings.timezone, **ctx})
+
+
+@app.get("/brand/{key}", dependencies=[Depends(require_login)])
+def switch_brand(request: Request, key: str):
+    request.session["brand"] = key if key in dict(settings.brands) else "all"
+    back = request.headers.get("referer") or "/"
+    return RedirectResponse(back if back.startswith(settings.public_base_url) or back.startswith("/") else "/",
+                            status_code=303)
 
 
 def flash(request: Request, message: str, kind: str = "ok") -> None:
@@ -132,39 +155,50 @@ def flash(request: Request, message: str, kind: str = "ok") -> None:
 @app.get("/", response_class=HTMLResponse, dependencies=[Depends(require_login)])
 def dashboard(request: Request):
     cards = []
+    brand = current_brand(request)
+    where, args = brand_sql(request)
     with db.connect() as conn:
-        for p in all_platforms():
-            rows = conn.execute("SELECT * FROM stats WHERE platform=? ORDER BY taken_at DESC LIMIT 2",
-                                (p.name,)).fetchall()
-            week = conn.execute("SELECT followers FROM stats WHERE platform=? AND taken_at<=? "
+        for p in all_platforms(brand):
+            rows = conn.execute("SELECT * FROM stats WHERE brand=? AND platform=? ORDER BY taken_at DESC LIMIT 2",
+                                (p.brand, p.name)).fetchall()
+            week = conn.execute("SELECT followers FROM stats WHERE brand=? AND platform=? AND taken_at<=? "
                                 "ORDER BY taken_at DESC LIMIT 1",
-                                (p.name, (datetime.now(timezone.utc) - timedelta(days=7)).isoformat())).fetchone()
+                                (p.brand, p.name,
+                                 (datetime.now(timezone.utc) - timedelta(days=7)).isoformat())).fetchone()
             latest = dict(rows[0]) if rows else None
             change = None
             if latest and latest["followers"] is not None:
                 ref = week or (rows[-1] if len(rows) > 1 else None)
                 if ref and ref["followers"] is not None:
                     change = latest["followers"] - ref["followers"]
-            cards.append({"p": p, "acc": db.get_account(p.name), "latest": latest, "change": change})
-        upcoming = conn.execute("SELECT * FROM posts WHERE status='scheduled' ORDER BY scheduled_at LIMIT 5").fetchall()
-        alerts_ = conn.execute("SELECT * FROM alerts ORDER BY id DESC LIMIT 5").fetchall()
-        inbox = conn.execute("SELECT * FROM inbox WHERE replied=0 ORDER BY created_at DESC LIMIT 5").fetchall()
+            cards.append({"p": p, "acc": db.get_account(p.brand, p.name), "latest": latest, "change": change})
+        upcoming = [r for r in conn.execute("SELECT * FROM posts WHERE status='scheduled' ORDER BY scheduled_at")
+                    if brand == "all" or any(k.startswith(brand + "/") for k in json.loads(r["platforms"]))][:5]
+        alerts_ = conn.execute("SELECT * FROM alerts WHERE 1=1" + where + " ORDER BY id DESC LIMIT 5", args).fetchall()
+        inbox = conn.execute("SELECT * FROM inbox WHERE replied=0" + where + " ORDER BY created_at DESC LIMIT 5",
+                             args).fetchall()
     return page(request, "dashboard.html", cards=cards, upcoming=upcoming, alerts=alerts_, inbox=inbox)
 
 
 @app.get("/api/stats", dependencies=[Depends(require_login)])
-def stats_api(days: int = 30):
+def stats_api(request: Request, days: int = 30):
     since = (datetime.now(timezone.utc) - timedelta(days=min(days, 365))).isoformat()
+    brand = current_brand(request)
+    first = settings.default_brand
     out = {}
     with db.connect() as conn:
-        for p in all_platforms():
+        for p in all_platforms(brand):
+            if not p.has_stats:
+                continue
             rows = conn.execute("SELECT taken_at, followers, likes, comments, views FROM stats "
-                                "WHERE platform=? AND taken_at>=? ORDER BY taken_at", (p.name, since)).fetchall()
+                                "WHERE brand=? AND platform=? AND taken_at>=? ORDER BY taken_at",
+                                (p.brand, p.name, since)).fetchall()
             # keep the last snapshot of each day
             per_day = {}
             for r in rows:
                 per_day[local_time(r["taken_at"], "%Y-%m-%d")] = dict(r)
-            out[p.name] = {"label": p.label, "color": p.color,
+            out[p.key] = {"label": p.display if brand == "all" else p.label, "color": p.color,
+                          "dashed": brand == "all" and p.brand != first,
                            "points": [{"day": d, **{k: v for k, v in r.items() if k != "taken_at"}}
                                       for d, r in per_day.items()]}
     return JSONResponse(out)
@@ -174,9 +208,14 @@ def stats_api(days: int = 30):
 
 @app.get("/compose", response_class=HTMLResponse, dependencies=[Depends(require_login)])
 def compose_page(request: Request):
-    connected = {p.name for p in all_platforms() if db.get_account(p.name)}
+    connected = {p.key for p in all_platforms() if db.get_account(p.brand, p.name)}
+    brand = current_brand(request)
+    # Only pre-tick accounts of the brand you are working on, so nothing goes to the wrong brand by accident.
+    preselect = set() if brand == "all" else {k for k in connected if k.startswith(brand + "/")}
     default_time = (datetime.now(TZ) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:00")
-    return page(request, "compose.html", connected=connected, default_time=default_time)
+    groups = [(key, label, all_platforms(key)) for key, label in settings.brands]
+    return page(request, "compose.html", connected=connected, preselect=preselect, groups=groups,
+                default_time=default_time)
 
 
 @app.post("/compose", dependencies=[Depends(require_login)])
@@ -184,7 +223,7 @@ async def compose(request: Request, text: str = Form(""), platforms: list[str] =
                   when: str = Form("now"), scheduled_at: str = Form(""),
                   media: UploadFile | None = File(None)):
     text = text.strip()
-    valid = {p.name: p for p in all_platforms()}
+    valid = {p.key: p for p in all_platforms()}
     chosen = [n for n in platforms if n in valid]
     if not chosen:
         flash(request, "Pick at least one platform.", "error")
@@ -211,7 +250,7 @@ async def compose(request: Request, text: str = Form(""), platforms: list[str] =
         try:
             valid[name].check_media(text, media_type)
         except PlatformError as exc:
-            problems.append(str(exc))
+            problems.append(f"{valid[name].brand_short}: {exc}")
     if not text and not media_type:
         problems.append("Write something or attach a photo/video.")
     if problems:
@@ -278,8 +317,8 @@ def post_delete(request: Request, post_id: int):
 
 @app.get("/inbox", response_class=HTMLResponse, dependencies=[Depends(require_login)])
 def inbox_page(request: Request, platform: str = "", show: str = "open"):
-    q = "SELECT * FROM inbox WHERE 1=1"
-    args: list = []
+    where, args = brand_sql(request)
+    q = "SELECT * FROM inbox WHERE 1=1" + where
     if platform:
         q += " AND platform=?"
         args.append(platform)
@@ -288,8 +327,12 @@ def inbox_page(request: Request, platform: str = "", show: str = "open"):
     q += " ORDER BY created_at DESC LIMIT 300"
     with db.connect() as conn:
         rows = conn.execute(q, args).fetchall()
-        conn.execute("UPDATE inbox SET seen=1 WHERE seen=0")
-    return page(request, "inbox.html", items=rows, filter_platform=platform, show=show)
+        conn.execute("UPDATE inbox SET seen=1 WHERE seen=0" + brand_sql(request)[0], brand_sql(request)[1])
+    names = []
+    for p in all_platforms(current_brand(request)):
+        if p.can_comments and (p.name, p.label) not in names:
+            names.append((p.name, p.label))
+    return page(request, "inbox.html", items=rows, filter_platform=platform, show=show, inbox_platforms=names)
 
 
 @app.post("/inbox/{item_id}/reply", dependencies=[Depends(require_login)])
@@ -300,10 +343,10 @@ def inbox_reply(request: Request, item_id: int, text: str = Form(...)):
         raise HTTPException(404)
     item = dict(row)
     try:
-        platform = get_platform(item["platform"])
-        acc = db.get_account(item["platform"])
+        platform = get_platform(item["brand"], item["platform"])
+        acc = db.get_account(item["brand"], item["platform"])
         if not acc:
-            raise PlatformError(f"{platform.label} is not connected.")
+            raise PlatformError(f"{platform.display} is not connected.")
         platform.reply(acc, item, text.strip())
     except PlatformError as exc:
         flash(request, f"Reply failed: {exc}", "error")
@@ -325,29 +368,30 @@ def inbox_done(item_id: int):
 
 @app.get("/accounts", response_class=HTMLResponse, dependencies=[Depends(require_login)])
 def accounts_page(request: Request):
-    rows = [{"p": p, "acc": db.get_account(p.name), "redirect": settings.redirect_uri(p.name)}
-            for p in all_platforms()]
-    return page(request, "accounts.html", rows=rows)
+    groups = [(label, [{"p": p, "acc": db.get_account(p.brand, p.name), "redirect": settings.redirect_uri(p.name)}
+                       for p in all_platforms(key)])
+              for key, label in settings.brands if current_brand(request) in ("all", key)]
+    return page(request, "accounts.html", groups=groups)
 
 
-@app.post("/connect/{name}", dependencies=[Depends(require_login)])
-def connect_start(request: Request, name: str):
+@app.post("/connect/{brand}/{name}", dependencies=[Depends(require_login)])
+def connect_start(request: Request, brand: str, name: str):
     try:
-        platform = get_platform(name)
+        platform = get_platform(brand, name)
     except KeyError:
         raise HTTPException(404)
     if settings.demo_mode:
-        db.save_account(name, **platform.exchange_code("demo"))
+        db.save_account(brand, name, **platform.exchange_code("demo"))
         jobs.sync_platform(platform)
-        flash(request, f"{platform.label} connected (demo).")
+        flash(request, f"{platform.display} connected (demo).")
         return RedirectResponse("/accounts", status_code=303)
     if not platform.configured():
-        flash(request, f"Add the {platform.label} app keys to the settings first (see the guide below).", "error")
+        flash(request, f"Add the {platform.label} app keys to the settings first (see the README).", "error")
         return RedirectResponse("/accounts", status_code=303)
     state = secrets.token_urlsafe(24)
     with db.connect() as conn:
-        conn.execute("INSERT INTO oauth_states (state, platform, created_at) VALUES (?,?,?)",
-                     (state, name, db.now_iso()))
+        conn.execute("INSERT INTO oauth_states (state, brand, platform, created_at) VALUES (?,?,?,?)",
+                     (state, brand, name, db.now_iso()))
     return RedirectResponse(platform.auth_url(state), status_code=303)
 
 
@@ -358,30 +402,31 @@ def connect_callback(request: Request, name: str, code: str = "", state: str = "
         row = conn.execute("SELECT * FROM oauth_states WHERE state=? AND platform=?", (state, name)).fetchone()
         conn.execute("DELETE FROM oauth_states WHERE state=? OR created_at<?",
                      (state, (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()))
-    platform = get_platform(name)
-    if error or not code:
-        flash(request, f"{platform.label} connection cancelled: {error_description or error}", "error")
-        return RedirectResponse("/accounts", status_code=303)
     if not row:
-        flash(request, "That connection link expired. Please try again.", "error")
+        flash(request, f"Connection cancelled or expired. {error_description or error}".strip(), "error")
+        return RedirectResponse("/accounts", status_code=303)
+    platform = get_platform(row["brand"], name)
+    if error or not code:
+        flash(request, f"{platform.display} connection cancelled: {error_description or error}", "error")
         return RedirectResponse("/accounts", status_code=303)
     try:
         fields = platform.exchange_code(code.split("#")[0])
-        db.save_account(name, **fields, connected_at=db.now_iso())
+        db.save_account(platform.brand, name, **fields, connected_at=db.now_iso())
     except PlatformError as exc:
-        flash(request, f"Could not connect {platform.label}: {exc}", "error")
+        flash(request, f"Could not connect {platform.display}: {exc}", "error")
         return RedirectResponse("/accounts", status_code=303)
     try:
         jobs.sync_platform(platform)
     except Exception as exc:
-        db.add_alert(f"Connected {platform.label}, but the first refresh failed: {exc}", name, "warning")
-    flash(request, f"{platform.label} connected as {fields.get('username')}.")
+        db.add_alert(f"Connected {platform.display}, but the first refresh failed: {exc}", name, "warning",
+                     platform.brand)
+    flash(request, f"{platform.display} connected as {fields.get('username')}.")
     return RedirectResponse("/accounts", status_code=303)
 
 
-@app.post("/accounts/{name}/disconnect", dependencies=[Depends(require_login)])
-def disconnect(request: Request, name: str):
-    db.delete_account(name)
+@app.post("/accounts/{brand}/{name}/disconnect", dependencies=[Depends(require_login)])
+def disconnect(request: Request, brand: str, name: str):
+    db.delete_account(brand, name)
     flash(request, "Disconnected. (You can also remove the app's access in that platform's settings.)")
     return RedirectResponse("/accounts", status_code=303)
 
@@ -398,8 +443,9 @@ def sync_now(request: Request):
 @app.get("/alerts", response_class=HTMLResponse, dependencies=[Depends(require_login)])
 def alerts_page(request: Request):
     with db.connect() as conn:
-        rows = conn.execute("SELECT * FROM alerts ORDER BY id DESC LIMIT 300").fetchall()
-        conn.execute("UPDATE alerts SET seen=1 WHERE seen=0")
+        where, args = brand_sql(request)
+        rows = conn.execute("SELECT * FROM alerts WHERE 1=1" + where + " ORDER BY id DESC LIMIT 300", args).fetchall()
+        conn.execute("UPDATE alerts SET seen=1 WHERE seen=0" + where, args)
     return page(request, "alerts.html", alerts=rows, settings=settings)
 
 

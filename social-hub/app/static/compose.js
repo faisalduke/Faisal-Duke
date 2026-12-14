@@ -13,7 +13,7 @@ function check() {
   count.textContent = isFinite(limit) ? `${text.value.length} / ${limit}` : `${text.value.length}`;
   const problems = [];
   for (const b of chosen) {
-    const name = b.closest("label").querySelector("b").textContent;
+    const name = b.dataset.name;
     if (b.dataset[kind] !== "1") {
       problems.push(kind === "text" ? `${name} needs ${b.dataset.image === "1" ? "a photo or video" : "a video"}.` : `${name} can't take a ${kind} here.`);
     }

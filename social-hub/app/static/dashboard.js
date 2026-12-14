@@ -11,7 +11,7 @@
     .map(p => {
       const byDay = Object.fromEntries(p.points.map(x => [x.day, x[metric]]));
       return { label: p.label, borderColor: p.color, backgroundColor: p.color, tension: .3,
-               spanGaps: true, pointRadius: 2, data: days.map(d => byDay[d] ?? null) };
+               spanGaps: true, pointRadius: 2, borderDash: p.dashed ? [6, 4] : [], data: days.map(d => byDay[d] ?? null) };
     });
   const chart = new Chart(canvas, {
     type: "line",

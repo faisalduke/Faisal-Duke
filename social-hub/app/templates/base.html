@@ -19,6 +19,10 @@
     <a href="/alerts" class="{{ 'on' if request.url.path == '/alerts' }}">Alerts{% if unseen_alerts %} <b class="badge">{{ unseen_alerts }}</b>{% endif %}</a>
     <a href="/accounts" class="{{ 'on' if request.url.path == '/accounts' }}">Accounts</a>
   </nav>
+  <div class="brands" role="group" aria-label="Brand">
+    <a href="/brand/all" class="{{ 'on' if brand == 'all' }}">All</a>
+    {% for key, label in brands %}<a href="/brand/{{ key }}" class="{{ 'on' if brand == key }}">{{ label }}</a>{% endfor %}
+  </div>
   <form method="post" action="/logout"><button class="link">Log out</button></form>
 </header>
 {% if demo %}<div class="demo">Demo mode: fake data, nothing is posted. Set DEMO_MODE=false to use your real accounts.</div>{% endif %}

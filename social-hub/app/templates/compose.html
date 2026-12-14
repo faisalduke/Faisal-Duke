@@ -4,19 +4,23 @@
 <h1>New post</h1>
 <form method="post" action="/compose" enctype="multipart/form-data" class="panel compose">
   <label>Post to</label>
+  {% if brand == 'all' %}<p class="muted small">Tick the accounts to post to. Tip: pick a brand at the top right to pre-tick its accounts.</p>{% endif %}
+  {% for bkey, blabel, plist in groups %}
+  <p class="grouphead">{{ blabel }}</p>
   <div class="pick">
-  {% for p in platforms %}
-    <label class="opt {{ '' if p.name in connected else 'off' }}" style="--c: {{ p.color }}">
-      <input type="checkbox" name="platforms" value="{{ p.name }}" data-limit="{{ p.char_limit }}"
+  {% for p in plist %}
+    <label class="opt {{ '' if p.key in connected else 'off' }}" style="--c: {{ p.color }}">
+      <input type="checkbox" name="platforms" value="{{ p.key }}" data-limit="{{ p.char_limit }}" data-name="{{ p.display }}"
              data-text="{{ p.can_text|int }}" data-image="{{ p.can_image|int }}" data-video="{{ p.can_video|int }}"
-             {{ 'checked' if p.name in connected }} {{ '' if p.name in connected else 'disabled' }}>
-      <span><b>{{ p.label }}</b><br><small>{{ p.limits_note if p.name in connected else 'Not connected' }}</small></span>
+             {{ 'checked' if p.key in preselect }} {{ '' if p.key in connected else 'disabled' }}>
+      <span><b>{{ p.label }}</b><br><small>{{ p.limits_note if p.key in connected else 'Not connected' }}</small></span>
     </label>
   {% endfor %}
   </div>
+  {% endfor %}
 
   <label for="text">Text <span id="count" class="muted small"></span></label>
-  <textarea id="text" name="text" rows="7" placeholder="What's cooking at Deuk Gastronomy?"></textarea>
+  <textarea id="text" name="text" rows="7" placeholder="What would you like to share?"></textarea>
 
   <label for="media">Photo (.jpg) or video (.mp4), optional</label>
   <input id="media" type="file" name="media" accept=".jpg,.jpeg,.mp4,image/jpeg,video/mp4">

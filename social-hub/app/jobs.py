@@ -4,6 +4,7 @@ While the app runs, these jobs repeat on their own:
   every minute     publish posts whose time has come
   every 15 minutes collect stats and new comments/messages (and raise alerts)
   every 6 hours    renew access tokens before they expire
+Every job covers every brand (e.g. Deuk Gastronomy and Faisal Duke).
 """
 import json
 import logging
@@ -23,6 +24,12 @@ def media_url(filename: str | None) -> str | None:
     return f"{settings.public_base_url}/media/{filename}" if filename else None
 
 
+def split_key(key: str) -> tuple[str, str]:
+    """"faisal/instagram" -> ("faisal", "instagram")."""
+    brand, _, name = key.partition("/")
+    return (brand, name) if name else (settings.default_brand, brand)
+
+
 def publish_post(post_id: int) -> dict:
     with db.connect() as conn:
         row = conn.execute("SELECT * FROM posts WHERE id=?", (post_id,)).fetchone()
@@ -32,20 +39,22 @@ def publish_post(post_id: int) -> dict:
     post = dict(row)
     results = json.loads(post["results"] or "{}")
     media_path = str(settings.media_dir / post["media_file"]) if post["media_file"] else None
-    for name in json.loads(post["platforms"]):
-        if results.get(name, {}).get("ok"):
+    for key in json.loads(post["platforms"]):
+        if results.get(key, {}).get("ok"):
             continue  # already published there on an earlier attempt
+        brand, name = split_key(key)
         try:
-            platform = get_platform(name)
-            acc = db.get_account(name)
+            platform = get_platform(brand, name)
+            acc = db.get_account(brand, name)
             if not acc:
-                raise PlatformError(f"{platform.label} is not connected.")
+                raise PlatformError(f"{platform.display} is not connected.")
             res = platform.publish(acc, post["text"], media_path, post["media_type"], media_url(post["media_file"]))
-            results[name] = {"ok": True, **res}
+            results[key] = {"ok": True, **res}
         except Exception as exc:
-            log.exception("Publishing post %s to %s failed", post_id, name)
-            results[name] = {"ok": False, "error": str(exc)}
-            alerts.raise_alert(f"Post #{post_id} failed on {name}: {exc}", name, "error")
+            log.exception("Publishing post %s to %s failed", post_id, key)
+            results[key] = {"ok": False, "error": str(exc)}
+            alerts.raise_alert(f"Post #{post_id} failed on {settings.brand_label(brand)} · {name}: {exc}",
+                               name, "error", brand=brand)
     oks = [r["ok"] for r in results.values()]
     status = "published" if all(oks) else ("partial" if any(oks) else "failed")
     with db.connect() as conn:
@@ -63,33 +72,35 @@ def publish_due() -> None:
 
 
 def sync_platform(platform) -> None:
-    acc = db.get_account(platform.name)
+    acc = db.get_account(platform.brand, platform.name)
     if not acc:
         return
-    stats = platform.fetch_stats(acc)
-    with db.connect() as conn:
-        prev = conn.execute("SELECT followers FROM stats WHERE platform=? ORDER BY taken_at DESC LIMIT 1",
-                            (platform.name,)).fetchone()
-        conn.execute(
-            "INSERT INTO stats (platform, taken_at, followers, posts_count, likes, comments, views) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (platform.name, db.now_iso(), stats.get("followers"), stats.get("posts_count"),
-             stats.get("likes"), stats.get("comments"), stats.get("views")))
-    alerts.check_followers(platform, prev["followers"] if prev else None, stats.get("followers"))
+    if platform.has_stats:
+        stats = platform.fetch_stats(acc)
+        with db.connect() as conn:
+            prev = conn.execute("SELECT followers FROM stats WHERE brand=? AND platform=? "
+                                "ORDER BY taken_at DESC LIMIT 1", (platform.brand, platform.name)).fetchone()
+            conn.execute(
+                "INSERT INTO stats (brand, platform, taken_at, followers, posts_count, likes, comments, views) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (platform.brand, platform.name, db.now_iso(), stats.get("followers"), stats.get("posts_count"),
+                 stats.get("likes"), stats.get("comments"), stats.get("views")))
+        alerts.check_followers(platform, prev["followers"] if prev else None, stats.get("followers"))
 
     first_sync = not acc["extra"].get("inbox_synced")
     for item in platform.fetch_inbox(acc):
         with db.connect() as conn:
             cur = conn.execute(
-                "INSERT OR IGNORE INTO inbox (platform, kind, external_id, parent_id, author, text, "
-                "created_at, permalink, seen) VALUES (?,?,?,?,?,?,?,?,?)",
-                (platform.name, item["kind"], item["external_id"], item.get("parent_id"), item.get("author"),
-                 item.get("text"), item.get("created_at"), item.get("permalink"), 1 if first_sync else 0))
+                "INSERT OR IGNORE INTO inbox (brand, platform, kind, external_id, parent_id, author, text, "
+                "created_at, permalink, seen) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (platform.brand, platform.name, item["kind"], item["external_id"], item.get("parent_id"),
+                 item.get("author"), item.get("text"), item.get("created_at"), item.get("permalink"),
+                 1 if first_sync else 0))
         # Don't flood alerts with old comments the very first time an account syncs.
         if cur.rowcount and not first_sync:
-            alerts.check_new_inbox_item(platform.label, {**item, "platform": platform.name})
+            alerts.check_new_inbox_item(platform, item)
     if first_sync:
-        db.save_account(platform.name, extra={**acc["extra"], "inbox_synced": True})
+        db.save_account(platform.brand, platform.name, extra={**acc["extra"], "inbox_synced": True})
 
 
 def sync_all() -> None:
@@ -97,26 +108,26 @@ def sync_all() -> None:
         try:
             sync_platform(platform)
         except Exception as exc:
-            log.exception("Sync failed for %s", platform.name)
-            db.add_alert(f"Could not refresh {platform.label}: {exc}", platform.name, "error")
+            log.exception("Sync failed for %s", platform.key)
+            db.add_alert(f"Could not refresh {platform.display}: {exc}", platform.name, "error", platform.brand)
 
 
 def refresh_tokens() -> None:
     for platform in all_platforms():
-        acc = db.get_account(platform.name)
+        acc = db.get_account(platform.brand, platform.name)
         if not acc:
             continue
         try:
             fields = platform.refresh(acc)
             if fields:
-                db.save_account(platform.name, **fields)
+                db.save_account(platform.brand, platform.name, **fields)
         except Exception as exc:
-            alerts.raise_alert(f"{platform.label} login needs renewing: {exc}. "
-                               f"Open Accounts and press Reconnect.", platform.name, "error")
-        acc = db.get_account(platform.name)
+            alerts.raise_alert(f"{platform.display} login needs renewing: {exc}. "
+                               f"Open Accounts and press Reconnect.", platform.name, "error", brand=platform.brand)
+        acc = db.get_account(platform.brand, platform.name)
         if acc and acc.get("expires_at") and datetime.fromisoformat(acc["expires_at"]) < datetime.now(timezone.utc):
-            alerts.raise_alert(f"{platform.label} login has expired. Open Accounts and press Reconnect.",
-                               platform.name, "error")
+            alerts.raise_alert(f"{platform.display} login has expired. Open Accounts and press Reconnect.",
+                               platform.name, "error", brand=platform.brand)
 
 
 def cleanup_media() -> None:

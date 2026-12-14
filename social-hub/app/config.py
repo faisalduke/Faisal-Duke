@@ -34,6 +34,14 @@ class Settings:
         self.public_base_url = env("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
         self.data_dir = Path(env("DATA_DIR", str(BASE_DIR / "data")))
         self.timezone = env("TIMEZONE", "Asia/Kuala_Lumpur")
+        # Brands managed by this hub, as key=Name pairs. Each brand has its own set of accounts.
+        self.brands = []
+        for part in env("BRANDS", "deuk=Deuk Gastronomy,faisal=Faisal Duke").split(","):
+            key, _, label = part.partition("=")
+            if key.strip():
+                self.brands.append((key.strip().lower(), (label or key).strip()))
+        # Brands whose LinkedIn is a personal profile rather than a company page.
+        self.linkedin_personal_brands = {b.strip().lower() for b in env("LINKEDIN_PERSONAL_BRANDS", "faisal").split(",") if b.strip()}
 
         self.instagram_app_id = env("INSTAGRAM_APP_ID")
         self.instagram_app_secret = env("INSTAGRAM_APP_SECRET")
@@ -44,6 +52,10 @@ class Settings:
         self.linkedin_client_id = env("LINKEDIN_CLIENT_ID")
         self.linkedin_client_secret = env("LINKEDIN_CLIENT_SECRET")
         self.linkedin_org_id = env("LINKEDIN_ORG_ID")
+        # Personal LinkedIn profiles use LinkedIn's "Share on LinkedIn" product. If that product is on a
+        # separate LinkedIn app, put its keys here; otherwise the company-page app keys are used.
+        self.linkedin_personal_client_id = env("LINKEDIN_PERSONAL_CLIENT_ID") or self.linkedin_client_id
+        self.linkedin_personal_client_secret = env("LINKEDIN_PERSONAL_CLIENT_SECRET") or self.linkedin_client_secret
         self.linkedin_api_version = env("LINKEDIN_API_VERSION", "202610")
 
         self.smtp_host = env("SMTP_HOST")
@@ -61,6 +73,13 @@ class Settings:
     @property
     def db_path(self) -> Path:
         return self.data_dir / "socialhub.db"
+
+    @property
+    def default_brand(self) -> str:
+        return self.brands[0][0]
+
+    def brand_label(self, key: str) -> str:
+        return dict(self.brands).get(key, key)
 
     def redirect_uri(self, platform: str) -> str:
         return f"{self.public_base_url}/connect/{platform}/callback"

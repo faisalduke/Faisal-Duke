@@ -37,5 +37,13 @@ services:
         sync: false
       - key: LINKEDIN_CLIENT_SECRET
         sync: false
+      - key: LINKEDIN_PERSONAL_CLIENT_ID
+        sync: false
+      - key: LINKEDIN_PERSONAL_CLIENT_SECRET
+        sync: false
+      - key: BRANDS
+        value: deuk=Deuk Gastronomy,faisal=Faisal Duke
+      - key: LINKEDIN_PERSONAL_BRANDS
+        value: faisal
       - key: ALERT_KEYWORDS
         value: price,booking,quote,complaint,halal
