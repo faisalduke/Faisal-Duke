@@ -1,0 +1,310 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────── Shop ─────────
+model ShopSettings {
+  id                    Int                  @id @default(1)
+  name                  String
+  phone                 String
+  addressLine1          String
+  addressLine2          String?
+  area                  String
+  postcode              String               @db.Char(5)
+  city                  String
+  state                 MalaysianState
+  latitude              Float
+  longitude             Float
+  isOpen                Boolean              @default(true)
+  openingHours          Json?
+  sstEnabled            Boolean              @default(true)
+  sstRateBps            Int                  @default(600)
+  packagingFeeSen       Int                  @default(0)
+  minOrderSen           Int                  @default(0)
+  deliveryRadiusKm      Float                @default(8)
+  baseDeliveryFeeSen    Int                  @default(500)
+  baseDistanceKm        Float                @default(3)
+  perKmFeeSen           Int                  @default(100)
+  freeDeliveryMinSen    Int?
+  defaultPrepMinutes    Int                  @default(20)
+  deliveryProvider      DeliveryProviderType @default(INHOUSE)
+  enabledPaymentMethods PaymentMethod[]
+  merchantPinHash       String
+  updatedAt             DateTime             @updatedAt
+}
+
+// ───────── Menu ─────────
+model MenuCategory {
+  id        String     @id @default(cuid())
+  name      String
+  slug      String     @unique
+  sortOrder Int        @default(0)
+  isActive  Boolean    @default(true)
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id           String            @id @default(cuid())
+  categoryId   String
+  category     MenuCategory      @relation(fields: [categoryId], references: [id])
+  name         String
+  description  String?
+  imageUrl     String?
+  priceSen     Int
+  isAvailable  Boolean           @default(true)
+  isActive     Boolean           @default(true)
+  isSpicy      Boolean           @default(false)
+  sortOrder    Int               @default(0)
+  optionGroups MenuOptionGroup[]
+  orderItems   OrderItem[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([categoryId, sortOrder])
+}
+
+model MenuOptionGroup {
+  id         String       @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem     @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name       String
+  minSelect  Int          @default(0)
+  maxSelect  Int          @default(1)
+  sortOrder  Int          @default(0)
+  options    MenuOption[]
+}
+
+model MenuOption {
+  id            String          @id @default(cuid())
+  groupId       String
+  group         MenuOptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name          String
+  priceDeltaSen Int             @default(0)
+  isDefault     Boolean         @default(false)
+  isAvailable   Boolean         @default(true)
+  sortOrder     Int             @default(0)
+}
+
+// ───────── Orders ─────────
+model Order {
+  id               String         @id @default(cuid())
+  orderNumber      String         @unique
+  trackingToken    String         @unique @default(cuid())
+  status           OrderStatus    @default(PENDING_PAYMENT)
+  customerName     String
+  customerPhone    String
+  phoneVerifiedAt  DateTime?
+  addressLine1     String
+  addressLine2     String?
+  area             String
+  postcode         String         @db.Char(5)
+  city             String
+  state            MalaysianState
+  deliveryNotes    String?
+  latitude         Float?
+  longitude        Float?
+  distanceKm       Float
+  subtotalSen      Int
+  packagingFeeSen  Int
+  sstSen           Int
+  sstRateBps       Int
+  deliveryFeeSen   Int
+  totalSen         Int
+  paymentMethod    PaymentMethod
+  paymentStatus    PaymentStatus  @default(PENDING)
+  prepMinutes      Int?
+  estimatedReadyAt DateTime?
+  rejectReason     String?
+  cancelReason     String?
+  placedAt         DateTime?
+  confirmedAt      DateTime?
+  preparingAt      DateTime?
+  readyAt          DateTime?
+  pickedUpAt       DateTime?
+  deliveredAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  items            OrderItem[]
+  payments         Payment[]
+  dispatches       DeliveryDispatch[]
+  events           OrderEvent[]
+
+  @@index([status, createdAt])
+  @@index([customerPhone])
+}
+
+model OrderItem {
+  id           String    @id @default(cuid())
+  orderId      String
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId   String?
+  menuItem     MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  nameSnapshot String
+  unitPriceSen Int
+  quantity     Int
+  options      Json
+  remarks      String?
+  lineTotalSen Int
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method      PaymentMethod
+  provider    String
+  status      PaymentStatus @default(PENDING)
+  amountSen   Int
+  bankCode    String?
+  providerRef String?
+  raw         Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+// ───────── Delivery ─────────
+model DeliveryDispatch {
+  id               String               @id @default(cuid())
+  orderId          String
+  order            Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider         DeliveryProviderType
+  status           DispatchStatus       @default(QUOTED)
+  serviceType      String               @default("MOTORCYCLE")
+  quotationId      String?
+  quoteExpiresAt   DateTime?
+  quotedFeeSen     Int
+  distanceMeters   Int?
+  etaPickupMinutes Int?
+  externalOrderId  String?              @unique
+  shareLink        String?
+  riderId          String?
+  riderName        String?
+  riderPhone       String?
+  vehiclePlate     String?
+  riderPhotoUrl    String?
+  isActive         Boolean              @default(true)
+  cancelReason     String?
+  raw              Json?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([orderId, isActive])
+}
+
+model InHouseRider {
+  id           String  @id @default(cuid())
+  name         String
+  phone        String
+  vehiclePlate String
+  isActive     Boolean @default(true)
+}
+
+// ───────── Audit / realtime ─────────
+model OrderEvent {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type       String
+  fromStatus String?
+  toStatus   String?
+  actor      String
+  externalId String?  @unique
+  payload    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+// Postcode centroids used by the default geocoder
+model Postcode {
+  postcode  String         @id @db.Char(5)
+  area      String
+  city      String
+  state     MalaysianState
+  latitude  Float
+  longitude Float
+}
+
+// ───────── Enums ─────────
+enum OrderStatus {
+  PENDING_PAYMENT
+  PLACED
+  CONFIRMED
+  PREPARING
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  REJECTED
+  CANCELLED
+  PAYMENT_FAILED
+}
+
+enum PaymentMethod {
+  FPX
+  DUITNOW_QR
+  TNG_EWALLET
+  GRABPAY
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  COD_PENDING
+  COD_COLLECTED
+}
+
+enum DeliveryProviderType {
+  LALAMOVE
+  INHOUSE
+}
+
+enum DispatchStatus {
+  QUOTED
+  ASSIGNING_DRIVER
+  DRIVER_ASSIGNED
+  PICKED_UP
+  COMPLETED
+  CANCELLED
+  REJECTED
+  EXPIRED
+  FAILED
+}
+
+enum MalaysianState {
+  JOHOR
+  KEDAH
+  KELANTAN
+  MELAKA
+  NEGERI_SEMBILAN
+  PAHANG
+  PERAK
+  PERLIS
+  PULAU_PINANG
+  SABAH
+  SARAWAK
+  SELANGOR
+  TERENGGANU
+  KUALA_LUMPUR
+  LABUAN
+  PUTRAJAYA
+}
