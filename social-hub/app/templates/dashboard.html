@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "macros.html" import chip, num %}
+{% block content %}
+<div class="head">
+  <h1>{% if brand == 'all' %}Dashboard{% else %}{{ brand_label }}{% endif %}</h1>
+  <form method="post" action="/sync"><button class="btn ghost">Refresh now</button></form>
+</div>
+
+{% for bkey, blabel in brands if brand in ('all', bkey) %}
+{% if brand == 'all' %}<h2 class="brandhead">{{ blabel }}</h2>{% endif %}
+<section class="cards">
+{% for c in cards if c.p.brand == bkey %}
+  <article class="card stat" style="--c: {{ c.p.color }}">
+    <h3>{{ c.p.label }}</h3>
+    {% if not c.acc %}
+      <p class="muted">Not connected</p>
+      <a class="btn small" href="/accounts">Connect</a>
+    {% else %}
+      <p class="muted small">@{{ c.acc.username }}</p>
+      {% if not c.p.has_stats %}
+      <p class="muted small">Connected for posting. LinkedIn does not share stats of personal profiles.</p>
+      {% else %}
+      <div class="big">{{ num(c.latest.followers if c.latest else none) }}</div>
+      <div class="muted small">followers
+        {% if c.change is not none %}<span class="{{ 'up' if c.change >= 0 else 'down' }}">{{ '+' if c.change >= 0 }}{{ c.change }}</span>{% endif %}
+      </div>
+      {% if c.latest %}
+      <dl>
+        <div><dt>Likes</dt><dd>{{ num(c.latest.likes) }}</dd></div>
+        <div><dt>Comments</dt><dd>{{ num(c.latest.comments) }}</dd></div>
+        <div><dt>Views</dt><dd>{{ num(c.latest.views) }}</dd></div>
+      </dl>
+      <p class="muted tiny">Updated {{ c.latest.taken_at | local }}</p>
+      {% endif %}
+      {% endif %}
+    {% endif %}
+  </article>
+{% endfor %}
+</section>
+{% endfor %}
+
+<section class="panel">
+  <div class="head"><h2>Followers over time</h2>
+    <select id="metric"><option value="followers">Followers</option><option value="likes">Likes</option><option value="comments">Comments</option><option value="views">Views</option></select>
+  </div>
+  <canvas id="chart" height="110"></canvas>
+  <p class="muted tiny">Social Hub records numbers every 15 minutes while it runs, so the chart grows from the day you connect.</p>
+</section>
+
+<div class="grid2">
+  <section class="panel">
+    <div class="head"><h2>Needs a reply</h2><a href="/inbox">Open inbox →</a></div>
+    {% for i in inbox %}
+      <div class="row">{{ chip(i.brand ~ '/' ~ i.platform, pmap, brand) }} <b>@{{ i.author }}</b> <span class="muted">{{ i.text | truncate(90) }}</span></div>
+    {% else %}<p class="muted">All caught up.</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <div class="head"><h2>Coming up</h2><a href="/compose">New post →</a></div>
+    {% for p in upcoming %}
+      <div class="row"><span class="muted">{{ p.scheduled_at | local }}</span> {{ p.text | truncate(70) }}
+        {% for n in p.platforms | fromjson %}{{ chip(n, pmap, 'all') }}{% endfor %}</div>
+    {% else %}<p class="muted">Nothing scheduled.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="head"><h2>Latest alerts</h2><a href="/alerts">All alerts →</a></div>
+  {% for a in alerts %}
+    <div class="row alert {{ a.level }}"><span class="muted">{{ a.created_at | local }}</span> {{ a.message }}</div>
+  {% else %}<p class="muted">No alerts yet.</p>{% endfor %}
+</section>
+
+<script src="/static/chart.umd.min.js"></script>
+<script src="/static/dashboard.js"></script>
+{% endblock %}

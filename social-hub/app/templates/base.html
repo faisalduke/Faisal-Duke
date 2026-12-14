@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Social Hub{% endblock %} · DEUK</title>
+  <link rel="icon" href="/static/favicon.png">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/static/logo.png" alt=""> Social Hub</a>
+  <nav>
+    <a href="/" class="{{ 'on' if request.url.path == '/' }}">Dashboard</a>
+    <a href="/compose" class="{{ 'on' if request.url.path == '/compose' }}">New post</a>
+    <a href="/posts" class="{{ 'on' if request.url.path == '/posts' }}">Posts</a>
+    <a href="/inbox" class="{{ 'on' if request.url.path == '/inbox' }}">Inbox{% if unseen_inbox %} <b class="badge">{{ unseen_inbox }}</b>{% endif %}</a>
+    <a href="/alerts" class="{{ 'on' if request.url.path == '/alerts' }}">Alerts{% if unseen_alerts %} <b class="badge">{{ unseen_alerts }}</b>{% endif %}</a>
+    <a href="/accounts" class="{{ 'on' if request.url.path == '/accounts' }}">Accounts</a>
+  </nav>
+  <div class="brands" role="group" aria-label="Brand">
+    <a href="/brand/all" class="{{ 'on' if brand == 'all' }}">All</a>
+    {% for key, label in brands %}<a href="/brand/{{ key }}" class="{{ 'on' if brand == key }}">{{ label }}</a>{% endfor %}
+  </div>
+  <form method="post" action="/logout"><button class="link">Log out</button></form>
+</header>
+{% if demo %}<div class="demo">Demo mode: fake data, nothing is posted. Set DEMO_MODE=false to use your real accounts.</div>{% endif %}
+<main>
+  {% if flash %}<div class="flash {{ flash.kind }}">{{ flash.message }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

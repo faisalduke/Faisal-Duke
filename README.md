@@ -102,3 +102,12 @@ repository edits TikTok, Reels and Shorts the DEUK way:
 
 Start with `SKILL.md` in that folder. GitHub Pages serves files from the published branch, so keep this folder off the
 live site's branch, or delete it there, if you don't want the skill files online.
+
+---
+
+## Social Hub (social media dashboard)
+
+The `social-hub/` folder holds a separate app for posting, scheduling, stats, comments and alerts
+on Instagram, TikTok, LinkedIn and Threads, for both Deuk Gastronomy and Faisal Duke. It does not affect the website.
+See [`social-hub/README.md`](social-hub/README.md).
+Its code is public along with the website, but it holds no passwords or keys: those are set only on the hosting service.

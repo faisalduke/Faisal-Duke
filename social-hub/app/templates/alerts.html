@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<h1>Alerts</h1>
+<section class="panel">
+  <h2>What triggers an alert</h2>
+  <ul class="muted">
+    <li>A new direct message (Instagram).</li>
+    <li>A comment or message containing a watch word{% if settings.alert_keywords %}: <b>{{ settings.alert_keywords | join(', ') }}</b>{% else %} (none set: add ALERT_KEYWORDS, e.g. <i>price,booking,complaint</i>){% endif %}.</li>
+    <li>Followers drop by {{ settings.follower_drop_alert }} or more between checks.</li>
+    <li>A scheduled post fails, or an account's login expires.</li>
+  </ul>
+  <p class="muted small">Email alerts: {% if settings.smtp_host and settings.alert_email_to %}on, sent to {{ settings.alert_email_to }}{% else %}off (set SMTP_HOST, SMTP_USER, SMTP_PASSWORD and ALERT_EMAIL_TO){% endif %}.</p>
+</section>
+<section class="panel">
+{% for a in alerts %}
+  <div class="row alert {{ a.level }} {{ 'new' if not a.seen }}"><span class="muted nowrap">{{ a.created_at | local }}</span> {{ a.message }}</div>
+{% else %}<p class="muted">No alerts yet.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+{# chip(key, pmap, brand): key is "brand/platform"; the brand name is shown when viewing all brands #}
+{% macro chip(key, pmap, brand="all") -%}
+{%- set p = pmap.get(key if "/" in key else key) -%}
+{%- if p -%}<span class="chip" style="--c: {{ p.color }}">{% if brand == "all" %}{{ p.brand_short }} · {% endif %}{{ p.label }}</span>{%- endif -%}
+{%- endmacro %}
+{% macro num(v) -%}{{ "{:,}".format(v) if v is not none else "–" }}{%- endmacro %}
