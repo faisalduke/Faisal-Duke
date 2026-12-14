@@ -46,6 +46,8 @@ export async function retryPayment(orderId: string, method: PaymentMethod) {
     if (order.status !== "PAYMENT_FAILED" && order.status !== "PENDING_PAYMENT") {
       throw new HttpError(409, "This order does not need payment.")
     }
+    const shop = await tx.shopSettings.findUniqueOrThrow({ where: { id: 1 } })
+    if (!shop.enabledPaymentMethods.includes(method)) throw new HttpError(422, "That payment method is not available.")
     if (method === "COD") {
       await tx.payment.create({ data: { orderId, method, provider: "cod", status: "COD_PENDING", amountSen: order.totalSen } })
       if (order.status === "PAYMENT_FAILED") {
