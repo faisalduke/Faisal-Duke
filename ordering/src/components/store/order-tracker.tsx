@@ -69,6 +69,7 @@ export function OrderTracker({ orderNumber, paymentMethods }: { orderNumber: str
   )
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch; state is set after the request resolves
     if (token) load({ t: token })
   }, [token, load])
 

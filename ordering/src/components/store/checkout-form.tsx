@@ -42,38 +42,50 @@ type Form = {
 }
 const EMPTY: Form = { customerName: "", phone: "", addressLine1: "", addressLine2: "", area: "", postcode: "", city: "", state: "", deliveryNotes: "" }
 
+function readSaved<T>(storage: "local" | "session", key: string): T | null {
+  try {
+    const store = storage === "local" ? localStorage : sessionStorage
+    return JSON.parse(store.getItem(key) || "null")
+  } catch {
+    return null
+  }
+}
+
+/** Renders the form only on the client, so saved details can be read from storage on first render. */
 export function CheckoutForm({ shop }: { shop: Shop }) {
-  const router = useRouter()
   const hydrated = useHydrated()
+  if (!hydrated) {
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <Loader2 className="animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+  return <CheckoutFormInner shop={shop} />
+}
+
+function CheckoutFormInner({ shop }: { shop: Shop }) {
+  const router = useRouter()
   const { lines, clear } = useCart()
   const subtotal = cartSubtotal(lines)
 
-  const [form, setForm] = useState<Form>(EMPTY)
+  const [form, setForm] = useState<Form>(() => ({ ...EMPTY, ...readSaved<Partial<Form>>("local", SAVED_KEY) }))
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({})
   const [method, setMethod] = useState<PaymentMethod>(shop.enabledPaymentMethods[0])
-  const [quote, setQuote] = useState<Quote | null>(null)
+  const [quoteState, setQuote] = useState<Quote | null>(null)
   const [quoting, setQuoting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   // Phone verification
   const [otpSent, setOtpSent] = useState(false)
   const [otp, setOtp] = useState("")
-  const [phoneToken, setPhoneToken] = useState<{ phone: string; token: string } | null>(null)
+  const [phoneToken, setPhoneToken] = useState<{ phone: string; token: string } | null>(() =>
+    readSaved("session", `${SAVED_KEY}-token`),
+  )
   const [otpBusy, setOtpBusy] = useState(false)
 
   const e164 = normalizeMyPhone(form.phone)
   const verified = !!phoneToken && phoneToken.phone === e164
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(SAVED_KEY) || "null")
-      if (saved) setForm((f) => ({ ...f, ...saved }))
-      const tok = JSON.parse(sessionStorage.getItem(`${SAVED_KEY}-token`) || "null")
-      if (tok) setPhoneToken(tok)
-    } catch {
-      /* ignore */
-    }
-  }, [])
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setForm((f) => ({ ...f, [k]: v }))
@@ -81,14 +93,12 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
   }
 
   // Quote delivery whenever the postcode or subtotal changes.
+  const postcodeValid = /^\d{5}$/.test(form.postcode)
   useEffect(() => {
-    if (!/^\d{5}$/.test(form.postcode)) {
-      setQuote(null)
-      return
-    }
+    if (!postcodeValid) return
     let cancelled = false
-    setQuoting(true)
     const t = setTimeout(async () => {
+      setQuoting(true)
       try {
         const q = await api<Quote>("/api/quote", { method: "POST", json: { postcode: form.postcode, subtotalSen: subtotal } })
         if (cancelled) return
@@ -111,8 +121,10 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
       cancelled = true
       clearTimeout(t)
     }
-  }, [form.postcode, subtotal])
+  }, [form.postcode, postcodeValid, subtotal])
 
+  // Stale quotes for an incomplete postcode are hidden rather than cleared.
+  const quote = postcodeValid ? quoteState : null
   const totals = useMemo(
     () => computeTotals(shop, subtotal, quote?.deliverable ? quote.feeSen : 0),
     [shop, subtotal, quote],
@@ -204,7 +216,7 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
     }
   }
 
-  if (hydrated && lines.length === 0 && !submitting) {
+  if (lines.length === 0 && !submitting) {
     return (
       <div className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
         <p className="text-lg font-semibold">Your cart is empty</p>
@@ -221,7 +233,6 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
     "aria-invalid": !!errors[k] || undefined,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(k, e.target.value as never),
   })
-  const Err = ({ k }: { k: keyof Form }) => (errors[k] ? <p className="text-sm text-destructive">{errors[k]}</p> : null)
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-32 lg:pb-10">
@@ -241,7 +252,7 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
             <div className="space-y-1.5">
               <Label htmlFor="customerName">Name</Label>
               <Input {...field("customerName")} autoComplete="name" placeholder="e.g. Aisyah Rahman" />
-              <Err k="customerName" />
+              <FieldError msg={errors.customerName} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="phone">Mobile number</Label>
@@ -258,7 +269,7 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
                   </Button>
                 )}
               </div>
-              <Err k="phone" />
+              <FieldError msg={errors.phone} />
               {otpSent && !verified && (
                 <div className="flex gap-2 pt-1">
                   <Input
@@ -284,7 +295,7 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
             <div className="space-y-1.5">
               <Label htmlFor="addressLine1">Unit / house no. & street</Label>
               <Input {...field("addressLine1")} autoComplete="address-line1" placeholder="e.g. No. 8, Jalan Kemuning 2/3" />
-              <Err k="addressLine1" />
+              <FieldError msg={errors.addressLine1} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="addressLine2">Building / condo (optional)</Label>
@@ -300,17 +311,17 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
                   autoComplete="postal-code"
                   placeholder="59100"
                 />
-                <Err k="postcode" />
+                <FieldError msg={errors.postcode} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="area">Taman / area</Label>
                 <Input {...field("area")} placeholder="e.g. Bangsar Baru" />
-                <Err k="area" />
+                <FieldError msg={errors.area} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="city">City</Label>
                 <Input {...field("city")} autoComplete="address-level2" placeholder="Kuala Lumpur" />
-                <Err k="city" />
+                <FieldError msg={errors.city} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="state">State</Label>
@@ -326,7 +337,7 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
                     ))}
                   </SelectContent>
                 </Select>
-                <Err k="state" />
+                <FieldError msg={errors.state} />
               </div>
             </div>
             <div className="space-y-1.5">
@@ -385,6 +396,10 @@ export function CheckoutForm({ shop }: { shop: Shop }) {
       </div>
     </div>
   )
+}
+
+function FieldError({ msg }: { msg?: string }) {
+  return msg ? <p className="text-sm text-destructive">{msg}</p> : null
 }
 
 function placeLabel(method: PaymentMethod, totalSen: number, isOpen: boolean) {
