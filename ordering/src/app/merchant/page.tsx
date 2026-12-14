@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import { MerchantNav } from "@/components/merchant/merchant-nav"
 import { OrderBoard } from "@/components/merchant/order-board"
 
@@ -8,7 +9,10 @@ export default function MerchantOrdersPage() {
   return (
     <>
       <MerchantNav />
-      <OrderBoard />
+      {/* Suspense: the board reads the current time, so it renders per request */}
+      <Suspense>
+        <OrderBoard />
+      </Suspense>
     </>
   )
 }

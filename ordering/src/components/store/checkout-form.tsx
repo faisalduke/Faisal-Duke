@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -87,6 +87,9 @@ function CheckoutFormInner({ shop }: { shop: Shop }) {
   const e164 = normalizeMyPhone(form.phone)
   const verified = !!phoneToken && phoneToken.phone === e164
 
+  // Last postcode lookup. Area/city/state still equal to it were auto-filled, so they follow a new postcode.
+  const lastGeo = useRef<Geo | null>(null)
+
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setForm((f) => ({ ...f, [k]: v }))
     setErrors((e) => ({ ...e, [k]: undefined }))
@@ -104,12 +107,16 @@ function CheckoutFormInner({ shop }: { shop: Shop }) {
         if (cancelled) return
         setQuote(q)
         if (q.geo) {
-          setForm((f) => ({
-            ...f,
-            area: f.area || q.geo!.area,
-            city: f.city || q.geo!.city,
-            state: f.state || q.geo!.state,
-          }))
+          const geo = q.geo
+          const prev = lastGeo.current
+          setForm((f) => {
+            const next = { ...f }
+            for (const k of ["area", "city", "state"] as const) {
+              if (!f[k] || f[k] === prev?.[k]) next[k] = geo[k] as never
+            }
+            return next
+          })
+          lastGeo.current = geo
         }
       } catch (e) {
         if (!cancelled) toast.error((e as Error).message)

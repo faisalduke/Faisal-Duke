@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { connection, NextResponse } from "next/server"
 import { ZodError } from "zod"
 
 export class HttpError extends Error {
@@ -11,9 +11,14 @@ export class HttpError extends Error {
   }
 }
 
-/** Wraps a route handler, mapping known errors to JSON responses. */
+/**
+ * Wraps a route handler, mapping known errors to JSON responses. Handlers are
+ * always per-request (`connection()` runs outside the try so Next.js's own
+ * prerender signal is never swallowed).
+ */
 export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
+    await connection()
     try {
       return await fn(...args)
     } catch (err) {
