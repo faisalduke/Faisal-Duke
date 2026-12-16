@@ -271,6 +271,12 @@ const POSTCODES: [string, string, string, MalaysianState, number, number][] = [
 async function main() {
   const pin = process.env.MERCHANT_PIN || "1234"
 
+  // Deploy-time bootstrap: seed only a fresh database, never overwrite a live menu.
+  if (process.argv.includes("--if-empty") && (await db.shopSettings.count()) > 0) {
+    console.log("Database already seeded; skipping.")
+    return
+  }
+
   // Reset menu data (orders are kept unless --reset is passed)
   if (process.argv.includes("--reset")) {
     await db.order.deleteMany()
